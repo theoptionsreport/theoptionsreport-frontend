@@ -118,17 +118,6 @@ body.dark .expiry-header:hover{background:#2a2e38;}
 .last-updated-bar{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:500;color:var(--text-secondary);font-family:'DM Mono',monospace;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:6px 14px 6px 12px;margin-bottom:16px;box-shadow:var(--shadow-sm);}
 .updated-row{display:contents;}
 .mobile-market-badge{display:none;}
-.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px;}
-.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px 22px;box-shadow:var(--shadow-sm);position:relative;transition:box-shadow 0.2s;}
-.stat-card:hover{box-shadow:var(--shadow-md);}
-.stat-card.green{background-image:linear-gradient(90deg,var(--green),#34d399);background-size:100% 3px;background-repeat:no-repeat;background-position:top;background-clip:padding-box;}
-.stat-card.purple{background-image:linear-gradient(90deg,var(--purple),#a855f7);background-size:100% 3px;background-repeat:no-repeat;background-position:top;background-clip:padding-box;}
-.stat-card.blue{background-image:linear-gradient(90deg,#2563eb,#60a5fa);background-size:100% 3px;background-repeat:no-repeat;background-position:top;background-clip:padding-box;}
-.stat-card.orange{background-image:linear-gradient(90deg,#ea580c,#fb923c);background-size:100% 3px;background-repeat:no-repeat;background-position:top;background-clip:padding-box;}
-.stat-label{font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:10px;}
-.stat-value{font-size:28px;font-weight:700;letter-spacing:-0.8px;line-height:1;font-family:'DM Mono',monospace;}
-.stat-value.green{color:var(--green);} .stat-value.purple{color:var(--purple);}
-.stat-sub{font-size:12px;color:var(--text-muted);margin-top:6px;}
 .table-section{margin-bottom:28px;}
 .table-filters{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius) var(--radius) 0 0;border-bottom:none;padding:12px 18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
 .filter-label{font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.7px;white-space:nowrap;}
@@ -152,20 +141,6 @@ body.dark .expiry-header:hover{background:#2a2e38;}
 .ml-auto{margin-left:auto;}
 .table-card{background:var(--surface);border:1px solid var(--border);border-radius:0 0 var(--radius) var(--radius);box-shadow:var(--shadow-sm);overflow:hidden;}
 .table-card-header{padding:14px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
-.share-btn{background:var(--green);color:white;border:none;border-radius:8px;padding:7px 14px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:opacity 0.15s;}
-.share-btn:hover{opacity:0.88;}
-.share-modal-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);z-index:9999;align-items:center;justify-content:center;padding:20px;}
-.share-modal-overlay.open{display:flex;}
-.share-modal{background:var(--surface);border-radius:14px;max-width:95vw;max-height:92vh;overflow:auto;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,0.4);}
-.share-modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:16px;}
-.share-modal-title{font-size:16px;font-weight:700;color:var(--text-primary);}
-.share-modal-actions{display:flex;gap:10px;}
-.share-modal-btn{border:none;border-radius:8px;padding:9px 18px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;transition:opacity 0.15s;}
-.share-modal-btn:hover{opacity:0.88;}
-.share-modal-btn.download{background:var(--green);color:white;}
-.share-modal-btn.close{background:var(--surface2);color:var(--text-secondary);border:1px solid var(--border);}
-.share-preview-img{max-width:100%;height:auto;border:1px solid var(--border);border-radius:8px;display:block;}
-.share-loading{padding:60px 80px;text-align:center;color:var(--text-secondary);font-size:14px;}
 .table-card-title{font-size:15px;font-weight:700;display:flex;align-items:center;gap:10px;}
 .icon{width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:14px;}
 .icon.green-bg{background:var(--green-light);} .icon.purple-bg{background:var(--purple-light);}
@@ -237,7 +212,6 @@ body.dark .legal-disclaimer-box{background:#422006;border-color:#78350f;color:#f
 .ac-dropdown.open{display:block;}
 .ac-item{padding:9px 14px;font-size:13px;font-weight:600;color:var(--text-primary);cursor:pointer;font-family:'DM Mono',monospace;transition:background 0.08s;}
 .ac-item:hover,.ac-item.highlighted{background:var(--purple-light);color:var(--purple);}
-@media(max-width:900px){.stats-row{grid-template-columns:repeat(2,1fr);}}
 
 .stock-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;padding-bottom:20px;border-bottom:1px solid var(--border);}
 .stock-left{display:flex;align-items:center;gap:16px;}
@@ -297,11 +271,11 @@ body.dark .stock-badge{background:#9333ea;color:#ffffff;}
   .header-date{text-align:left;}
 
   /* Stat cards */
-  .stats-row,.chain-stats-row{grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:16px;}
-  .stat-card,.chain-stat{padding:14px 16px;}
-  .stat-value,.chain-stat-value{font-size:20px;}
-  .stat-label,.chain-stat-label{font-size:11px;}
-  .stat-sub,.chain-stat-sub{font-size:11px;}
+  .chain-stats-row{grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:16px;}
+  .chain-stat{padding:14px 16px;}
+  .chain-stat-value{font-size:20px;}
+  .chain-stat-label{font-size:11px;}
+  .chain-stat-sub{font-size:11px;}
 
   /* Table filters */
   .table-filters{flex-wrap:wrap;gap:8px;padding:10px 12px;}
@@ -485,44 +459,6 @@ body.dark .stock-badge{background:#9333ea;color:#ffffff;}
   .table-section .filter-group{gap:3px;}
 }
 
-/* ── SHARE IMAGE CAPTURE ──
-   Share images always render at 1200px wide. CSS media queries respond to the
-   device viewport, so a capture taken on a phone would otherwise use mobile
-   styling stretched across that width. These rules force the desktop layout
-   inside the temporary capture container only. Values mirror the desktop base
-   rules exactly, so desktop-generated captures are unaffected. */
-.share-capture .nav-inner{padding:0 32px;height:64px;display:flex;grid-template-columns:none;align-items:center;justify-content:flex-start;gap:0;position:static;}
-.share-capture .nav-brand{gap:12px;margin-right:32px;}
-.share-capture .nav-logo-circle{width:38px;height:38px;}
-.share-capture .nav-logo-circle svg{width:20px;height:20px;}
-.share-capture .nav-title{font-size:17px;max-width:none;}
-.share-capture .global-search-wrap{position:relative;left:auto;transform:none;margin-right:auto;}
-.share-capture .nav-right-group{gap:32px;justify-self:auto;}
-.share-capture .nav-time{display:inline;}
-.share-capture .nav-badge{display:flex;}
-.share-capture .nav-x-link{display:flex;}
-.share-capture .global-search{width:210px;padding:7px 46px 7px 34px;font-size:13px;text-align:left;}
-.share-capture .global-search-btn{display:block;}
-.share-capture .global-search.finalized{padding:7px 46px 7px 34px;text-align:left;}
-.share-capture .table-filters{gap:12px;padding:12px 18px;}
-.share-capture .filter-label{font-size:11px;}
-.share-capture .filter-btn{padding:5px 11px;font-size:12px;}
-.share-capture .filter-divider{display:block;}
-.share-capture .ml-auto{width:auto;margin-top:0;margin-left:auto;}
-.share-capture .filter-search{width:155px;padding:6px 10px 6px 32px;font-size:12px;text-align:left;}
-.share-capture .filter-search.has-value{padding:6px 10px;text-align:center;}
-.share-capture .table-card{overflow:hidden;}
-.share-capture .table-card table{min-width:0;}
-.share-capture .table-card-header{padding:14px 20px;}
-.share-capture .table-card-title{font-size:15px;}
-.share-capture td{padding:11px 14px;font-size:13px;}
-.share-capture thead th{padding:9px 14px;font-size:11px;}
-/* Table rows fade in via animation. Cloning restarts that animation, so the
-   capture would otherwise photograph rows mid-fade at partial opacity — the
-   cause of washed-out share images. Force the finished state instead. */
-.share-capture tbody tr{animation:none;opacity:1;transform:none;}
-.share-capture .live-dot{animation:none;opacity:1;transform:none;}
-.share-capture *,.share-capture *::before,.share-capture *::after{animation:none !important;transition:none !important;}
 </style>
 </head>
 <body>
@@ -574,13 +510,6 @@ body.dark .stock-badge{background:#9333ea;color:#ffffff;}
     <span class="nav-badge mobile-market-badge open" id="dashMarketBadge"><span class="live-dot green" id="dashMarketDot"></span><span id="dashMarketLabel">&nbsp;Market Open</span></span>
   </div>
 
-  <div class="stats-row">
-    <div class="stat-card green"><div class="stat-label">Top Gainer Today</div><div class="stat-value green" id="statGainVal">--</div><div class="stat-sub" id="statGainSub">Loading...</div></div>
-    <div class="stat-card purple"><div class="stat-label">Most Active by Volume</div><div class="stat-value purple" id="statVolVal">--</div><div class="stat-sub" id="statVolSub">Loading...</div></div>
-    <div class="stat-card blue"><div class="stat-label">Highest Open Interest</div><div class="stat-value" style="color:var(--blue)" id="statOiVal">--</div><div class="stat-sub" id="statOiSub">Loading...</div></div>
-    <div class="stat-card orange"><div class="stat-label col-with-tip">Put-Call Ratio <span class="tip-icon" onclick="toggleTip(this)">?</span><span class="tip-popup" style="left:0;right:auto;">The Put-Call Ratio is the total put volume divided by the total call volume. It's a widely used gauge of overall market sentiment.</span></div><div class="stat-value" style="color:var(--orange)" id="statRatioVal">--</div><div class="stat-sub" id="statRatioSub">Loading...</div></div>
-  </div>
-
   <!-- TABLE 1 -->
   <div class="table-section" id="section-g">
     <div class="table-filters">
@@ -610,7 +539,6 @@ body.dark .stock-badge{background:#9333ea;color:#ffffff;}
     <div class="table-card">
       <div class="table-card-header">
         <div class="table-card-title"><div class="icon green-bg">&#128200;</div> Top Gainers <span class="col-with-tip" style="display:inline-flex;"><span class="tip-icon" onclick="event.stopPropagation();toggleTip(this)">?</span><span class="tip-popup" style="left:0;right:auto;top:calc(100% + 6px);bottom:auto;width:280px;">To keep this list accurate, we only show contracts with a Price greater than $0 and either Volume of at least 10 or Open Interest of at least 10. This filters out illiquid contracts that can show misleading percentage gains.</span></span></div>
-        <button class="share-btn" onclick="generateShareImage('section-g')" title="Generate shareable image">Share</button>
       </div>
       <table><thead><tr>
         <th class="c">#</th><th class="c">Ticker</th><th class="c">Contract</th><th class="r">Strike</th><th class="c">Type</th>
@@ -649,7 +577,6 @@ body.dark .stock-badge{background:#9333ea;color:#ffffff;}
     <div class="table-card">
       <div class="table-card-header">
         <div class="table-card-title"><div class="icon purple-bg">&#128293;</div> Most Active by Volume</div>
-        <button class="share-btn" onclick="generateShareImage('section-v')" title="Generate shareable image">Share</button>
       </div>
       <table><thead><tr>
         <th class="c">#</th><th class="c">Ticker</th><th class="c">Contract</th><th class="r">Strike</th><th class="c">Type</th>
@@ -688,7 +615,6 @@ body.dark .stock-badge{background:#9333ea;color:#ffffff;}
     <div class="table-card">
       <div class="table-card-header">
         <div class="table-card-title"><div class="icon green-bg">&#128065;</div> Highest Open Interest</div>
-        <button class="share-btn" onclick="generateShareImage('section-o')" title="Generate shareable image">Share</button>
       </div>
       <table><thead><tr>
         <th class="c">#</th><th class="c">Ticker</th><th class="c">Contract</th><th class="r">Strike</th><th class="c">Type</th>
@@ -1073,23 +999,6 @@ body.dark .stock-badge{background:#9333ea;color:#ffffff;}
   </div>
 </div>
 
-<!-- SHARE IMAGE PREVIEW MODAL -->
-<div class="share-modal-overlay" id="shareModal">
-  <div class="share-modal">
-    <div class="share-modal-head">
-      <div class="share-modal-title">Shareable Image Preview</div>
-      <div class="share-modal-actions">
-        <button class="share-modal-btn download" id="shareDownloadBtn" onclick="downloadShareImage()">&#11015; Download</button>
-        <button class="share-modal-btn close" onclick="closeShareModal()">Close</button>
-      </div>
-    </div>
-    <div id="shareModalBody">
-      <div class="share-loading">Generating image...</div>
-    </div>
-  </div>
-</div>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script>
 var ETFS = {SPY:1,QQQ:1,IWM:1,GLD:1,GDX:1,SLV:1,TLT:1,HYG:1,XLF:1,XLK:1,XLE:1,XLV:1,XLI:1,XLU:1,XLP:1,XLB:1,XLRE:1,VXX:1,UVXY:1,SQQQ:1,TQQQ:1,SPXU:1,SPXL:1,ARKK:1,ARKG:1,ARKF:1,DIA:1,EEM:1,EFA:1};
 
@@ -1502,53 +1411,6 @@ function updateClock() {
 setInterval(updateClock, 1000);
 updateClock();
 
-// The four cards at the top always describe the WHOLE market - they are not
-// affected by the search box or the filters. Since the tables now only receive
-// the top 250 matching rows, these figures have to come from the backend,
-// which calculates them across every stored contract.
-//
-// The stats argument is optional: without it this falls back to calculating
-// from whatever is loaded, which is what the legacy non-backend mode needs.
-function updateStatCards(stats) {
-  var topGain, topVol, topOI, ratioNum;
-
-  if (stats) {
-    if (!stats.top_gainer && !stats.top_volume && !stats.top_oi) return;
-    topGain  = stats.top_gainer ? mapBackendContract(stats.top_gainer) : null;
-    topVol   = stats.top_volume ? mapBackendContract(stats.top_volume) : null;
-    topOI    = stats.top_oi     ? mapBackendContract(stats.top_oi)     : null;
-    ratioNum = stats.put_call_ratio != null ? Number(stats.put_call_ratio) : null;
-  } else {
-    if (!DATA.length) return;
-    topGain = byGain[0];
-    topVol  = byVol[0];
-    topOI   = byOI[0];
-    var calls   = DATA.filter(function(r) { return r.y === 'call'; });
-    var puts    = DATA.filter(function(r) { return r.y === 'put'; });
-    var callVol = calls.reduce(function(s,r) { return s + r.v; }, 0);
-    var putVol  = puts.reduce(function(s,r)  { return s + r.v; }, 0);
-    ratioNum = callVol > 0 ? parseFloat((putVol / callVol).toFixed(2)) : null;
-  }
-  if (!topGain || !topVol || !topOI) return;
-  var ratio   = ratioNum === null ? 'N/A' : ratioNum.toFixed(2);
-  var sent    = ratioNum === null ? 'Loading...' : ratioNum <= 0.70 ? 'Bullish sentiment' : ratioNum <= 1.00 ? 'Neutral sentiment' : 'Bearish sentiment';
-
-  var gc = document.getElementById('statGainVal');
-  var gs = document.getElementById('statGainSub');
-  if (gc) gc.style.color = topGain.g === 0 ? 'var(--text-secondary)' : 'var(--green)';
-  if (gc) gc.textContent = fmtPct(topGain.g);
-  if (gs) gs.textContent = topGain.t + ' ' + strike(topGain.c) + ' ' + topGain.y.charAt(0).toUpperCase() + topGain.y.slice(1) + ' - Exp ' + topGain.e;
-
-  document.getElementById('statVolVal').textContent = fmt(topVol.v);
-  document.getElementById('statVolSub').textContent = topVol.t + ' ' + strike(topVol.c) + ' ' + topVol.y.charAt(0).toUpperCase() + topVol.y.slice(1) + ' - Exp ' + topVol.e;
-
-  document.getElementById('statOiVal').textContent = fmt(topOI.i);
-  document.getElementById('statOiSub').textContent = topOI.t + ' ' + strike(topOI.c) + ' ' + topOI.y.charAt(0).toUpperCase() + topOI.y.slice(1) + ' - Exp ' + topOI.e;
-
-  document.getElementById('statRatioVal').textContent = ratio;
-  document.getElementById('statRatioSub').textContent = sent;
-}
-
 // ── FETCH DATA FROM OUR BACKEND ──
 // Maps the backend's contract format into the shape our website expects
 function mapBackendContract(r) {
@@ -1637,8 +1499,6 @@ function fetchFromBackend(silent) {
     // The stats reply also carries today's trading calendar, which the market
     // badge and the polling schedule both read.
     applyMarketSchedule(results[3]);
-
-    updateStatCards(results[3]);
     paint('all');
     updateLastUpdated();
   }).catch(function(err) {
@@ -1770,7 +1630,6 @@ if (BACKEND_MODE) {
   });
 } else {
   render('all');
-  updateStatCards();
   updateLastUpdated();
 }
 
@@ -2435,125 +2294,6 @@ document.querySelector('.global-search-btn').addEventListener('mousedown', funct
   else if (h === '#legal')      { showLegal(); }
   else if (h === '#faq')        { showFAQ(); }
 })();
-
-// ── SHAREABLE IMAGE GENERATION ──
-var shareCanvasDataUrl = null;
-
-function generateShareImage(sectionId) {
-  var modal = document.getElementById('shareModal');
-  var body  = document.getElementById('shareModalBody');
-  body.innerHTML = '<div class="share-loading">Generating image...</div>';
-  modal.classList.add('open');
-
-  var section = document.getElementById(sectionId);
-  var navbar  = document.querySelector('nav');
-  var bgColor = getComputedStyle(document.body).backgroundColor;
-
-  // Build a temporary off-screen container with the navbar + table section
-  var captureWrap = document.createElement('div');
-  captureWrap.style.position = 'fixed';
-  captureWrap.style.left = '-99999px';
-  captureWrap.style.top = '0';
-  captureWrap.style.width = '1200px';
-  captureWrap.style.background = bgColor;
-  captureWrap.className = 'share-capture' + (document.body.classList.contains('dark') ? ' dark' : '');
-
-  var navClone = navbar.cloneNode(true);
-  var secClone = section.cloneNode(true);
-
-  // Strip elements we don't want in the image
-  navClone.querySelectorAll('.ac-dropdown').forEach(function(d){ d.remove(); });
-  navClone.querySelectorAll('.back-btn').forEach(function(b){ b.remove(); });
-  secClone.querySelectorAll('.ac-dropdown').forEach(function(d){ d.remove(); });
-  secClone.querySelectorAll('.share-btn').forEach(function(b){ b.remove(); });
-  secClone.querySelectorAll('.col-with-tip').forEach(function(t){ t.remove(); });
-  secClone.querySelectorAll('.tip-spacer').forEach(function(t){ t.remove(); });
-
-  // html2canvas renders <input> text poorly (vertical alignment / clipping).
-  // Replace each input with a div that has the same text + styling, properly centered.
-  // We read the matching LIVE input (by id) to get its current value/placeholder and computed style.
-  function replaceInputsForCapture(cloneRoot) {
-    var inputs = cloneRoot.querySelectorAll('input');
-    inputs.forEach(function(inp) {
-      var liveInput = inp.id ? document.getElementById(inp.id) : inp;
-      var cs = getComputedStyle(liveInput);
-      var text = (liveInput.value && liveInput.value.length) ? liveInput.value : (liveInput.getAttribute('placeholder') || '');
-      var isPlaceholder = !(liveInput.value && liveInput.value.length);
-
-      var div = document.createElement('div');
-      div.textContent = text;
-      // Inherit the input's classes so the .share-capture desktop rules style it
-      div.className = inp.className;
-      // Copy only appearance that doesn't vary by breakpoint; sizing comes from CSS
-      div.style.boxSizing    = 'border-box';
-      div.style.background    = cs.backgroundColor;
-      div.style.border        = cs.border;
-      div.style.borderRadius  = cs.borderRadius;
-      div.style.color         = isPlaceholder ? '#9ca3af' : cs.color;
-      div.style.display       = 'flex';
-      div.style.alignItems    = 'center';
-      // Desktop centers a filled table-search box; everything else is left-aligned
-      div.style.justifyContent = (inp.classList.contains('filter-search') && inp.classList.contains('has-value')) ? 'center' : 'flex-start';
-      div.style.whiteSpace    = 'nowrap';
-      div.style.overflow      = 'hidden';
-
-      inp.parentNode.replaceChild(div, inp);
-    });
-  }
-  replaceInputsForCapture(navClone);
-  replaceInputsForCapture(secClone);
-
-  // Remove any trailing margin/padding so the image ends flush at the table's bottom
-  secClone.style.marginBottom  = '0';
-  secClone.style.paddingBottom = '0';
-  // Also flatten the table card's bottom spacing if present, and square off its
-  // bottom corners so the rounded corners don't let the grey background peek through
-  var cardInClone = secClone.querySelector('.table-card');
-  if (cardInClone) {
-    cardInClone.style.marginBottom = '0';
-    cardInClone.style.borderBottomLeftRadius  = '0';
-    cardInClone.style.borderBottomRightRadius = '0';
-    cardInClone.style.overflow = 'hidden';
-  }
-
-  captureWrap.appendChild(navClone);
-  captureWrap.appendChild(secClone);
-  document.body.appendChild(captureWrap);
-
-  // Wait for all web fonts to be fully loaded before capturing, otherwise the
-  // first-ever capture can come out soft/dull because fonts aren't settled yet.
-  var fontsReady = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
-
-  fontsReady.then(function() {
-    return html2canvas(captureWrap, {
-      backgroundColor: bgColor,
-      scale: 3,
-      logging: false,
-      useCORS: true
-    });
-  }).then(function(canvas) {
-    shareCanvasDataUrl = canvas.toDataURL('image/png');
-    body.innerHTML = '<img src="' + shareCanvasDataUrl + '" class="share-preview-img" alt="Shareable image">';
-    if (captureWrap.parentNode) document.body.removeChild(captureWrap);
-  }).catch(function(err) {
-    body.innerHTML = '<div class="share-loading">Failed to generate image. Please try again.</div>';
-    if (captureWrap.parentNode) document.body.removeChild(captureWrap);
-    console.error('Share image generation failed:', err);
-  });
-}
-
-function downloadShareImage() {
-  if (!shareCanvasDataUrl) return;
-  var link = document.createElement('a');
-  link.download = 'theoptionsreport.png';
-  link.href = shareCanvasDataUrl;
-  link.click();
-}
-
-function closeShareModal() {
-  document.getElementById('shareModal').classList.remove('open');
-  shareCanvasDataUrl = null;
-}
 
 </script>
 
