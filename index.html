@@ -1317,12 +1317,20 @@ var ET_PARTS = new Intl.DateTimeFormat('en-US', {
 // (1:00pm) rather than 960 (4:00pm), and everything downstream follows.
 //
 // Until the first reply arrives - and if an older backend is ever deployed
-// that does not send the field - this falls back to exactly the old
-// behaviour, so the page is never worse off than before.
+// that does not send the field - this falls back to the same hours without
+// the holiday calendar, so the page is never worse off than before.
 var MARKET_SCHEDULE = null;
 
-var PREMARKET_START_MINUTE = 4 * 60;   // 4:00am ET - earliest pre-market trading
-var AFTER_HOURS_MINUTES    = 4 * 60;   // after-hours runs four hours past the bell
+// These describe the OPTIONS market, not the stock market, because options are
+// what this site shows. The two differ a lot now. Equities trade from 4:00am,
+// and since 6 December 2026 nearly around the clock. Options do not follow:
+// on 19 October 2026 Cboe and NYSE American opened an early session at 7:30am
+// and a 15-minute Curb session after the bell, for 24 single stocks and 5 ETFs
+// (about half of all options volume). Nothing else in options trades outside
+// the regular session. Index options do run nearly around the clock, but this
+// site does not carry them.
+var PREMARKET_START_MINUTE = 7 * 60 + 30;  // 7:30am ET - the early options session
+var AFTER_HOURS_MINUTES    = 15;           // the Curb session - 15 minutes past the bell
 
 function getMarketState() {
   var parts = {};
@@ -1341,11 +1349,13 @@ function getMarketState() {
     return 'closed';
   }
 
-  // Fallback - weekends and ordinary hours only, exactly as before.
+  // Fallback - weekends and ordinary hours only, no holiday calendar. It reads
+  // the two constants above rather than repeating their numbers, so the badge
+  // cannot say one thing before the backend replies and another after.
   if (day === 'Sat' || day === 'Sun') return 'closed';
-  if (t >= 570 && t < 960)  return 'open';        // 9:30am - 4:00pm ET
-  if (t >= 240 && t < 570)  return 'premarket';   // 4:00am - 9:30am ET
-  if (t >= 960 && t < 1200) return 'afterhours';  // 4:00pm - 8:00pm ET
+  if (t >= 570 && t < 960) return 'open';                                   // 9:30am - 4:00pm ET
+  if (t >= PREMARKET_START_MINUTE && t < 570) return 'premarket';           // 7:30am - 9:30am ET
+  if (t >= 960 && t < 960 + AFTER_HOURS_MINUTES) return 'afterhours';       // 4:00pm - 4:15pm ET
   return 'closed';
 }
 
@@ -1554,9 +1564,24 @@ function msUntilNextPoll() {
 // on for three more hours against data that stopped changing at 1:00.
 var POLL_TAIL_MINUTES = 20;   // keep polling this long past the closing bell
 
+// The day's closing bell, in minutes past midnight ET - from the backend's
+// calendar once it has arrived, 4:00pm until then.
+function closeMinute() {
+  return MARKET_SCHEDULE ? MARKET_SCHEDULE.close : 16 * 60;
+}
+
+// Does today trade at all? The backend's calendar knows about holidays; before
+// its first reply this falls back to a weekend check, as getMarketState does.
+function isTradingDayToday() {
+  if (MARKET_SCHEDULE) return MARKET_SCHEDULE.trading_day;
+  var parts = {};
+  var pieces = ET_PARTS.formatToParts(new Date());
+  for (var i = 0; i < pieces.length; i++) parts[pieces[i].type] = pieces[i].value;
+  return parts.weekday !== 'Sat' && parts.weekday !== 'Sun';
+}
+
 function pollEndMinute() {
-  var close = MARKET_SCHEDULE ? MARKET_SCHEDULE.close : 16 * 60;
-  return close + POLL_TAIL_MINUTES;
+  return closeMinute() + POLL_TAIL_MINUTES;
 }
 
 function easternMinutes() {
@@ -1569,10 +1594,22 @@ function easternMinutes() {
 function shouldPoll() {
   var state = getMarketState();
   if (state === 'open') return true;
-  // Keep going through the after-hours tail until the backend has finished
-  // writing for the day.
-  if (state === 'afterhours') return easternMinutes() <= pollEndMinute();
-  return false;
+  if (state === 'premarket') return false;
+
+  // This used to simply follow the badge: keep polling while it said "After
+  // Hours". That worked only while After Hours ran until 8:00pm, far past the
+  // backend's last write. The badge now stops at 4:15, because that is when
+  // the options market really stops - and 4:15 is also exactly when the final
+  // write of the day lands. Following the badge would therefore stop polling
+  // at the very minute the last figures arrive, and a tab left open across the
+  // close would show 4:10 data all evening.
+  //
+  // So the tail is measured from the closing bell instead, which is what it
+  // was always really about. The cutoff is unchanged: the bell plus
+  // POLL_TAIL_MINUTES, 4:20pm on an ordinary day and 1:20pm on a half-day.
+  if (!isTradingDayToday()) return false;
+  var t = easternMinutes();
+  return t >= closeMinute() && t <= pollEndMinute();
 }
 
 // Which 5-minute mark's data the page currently holds, as a moment in time.
