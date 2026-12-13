@@ -1300,6 +1300,45 @@ var ET_PARTS = new Intl.DateTimeFormat('en-US', {
   hourCycle: 'h23'
 });
 
+// ── THE SERVER'S CLOCK ──
+// Everything on this page that depends on the time - the clock in the
+// navbar, the market badge, and when to ask for new data - used to read the
+// VISITOR'S device clock. Most devices set themselves automatically and are
+// within a second, but not all: a laptop 15 seconds fast would show the
+// wrong time, and would ask for new data 15 seconds before it existed.
+//
+// The backend's clock is accurate, and every /api/stats reply already says
+// what time it is on the server (the `updated` field). So each time that
+// reply arrives, the page works out how far the device is from the server
+// and corrects for it. serverNow() is that corrected time, and every clock
+// read below goes through it. (Added 12 December 2026, Anthony's choice.)
+//
+// This corrects how ACCURATE the time is, never which TIME ZONE it is shown
+// in. The clock and the "Last updated" badge still show each visitor their
+// own local time - Pacific for someone in Los Angeles - exactly as before.
+// The market badge still works in New York time, exactly as before.
+//
+// Until the first reply arrives (a fraction of a second) the offset is zero,
+// so the page behaves exactly as it always did.
+var clockOffsetMs = 0;
+var MAX_CLOCK_SAMPLE_MS = 5000;   // ignore a reply that took longer than this
+
+function serverNow() {
+  return new Date(Date.now() + clockOffsetMs);
+}
+
+// The reply was created somewhere between when we asked and when it arrived,
+// so the best estimate is the middle of that window. On a normal connection
+// that is accurate to well under a tenth of a second. A very slow reply gives
+// a vague estimate, so it is ignored and the previous offset is kept.
+function learnServerClock(serverIso, sentAt, receivedAt) {
+  var server = Date.parse(serverIso);
+  if (isNaN(server)) return;
+  var roundTrip = receivedAt - sentAt;
+  if (roundTrip < 0 || roundTrip > MAX_CLOCK_SAMPLE_MS) return;
+  clockOffsetMs = server - (sentAt + roundTrip / 2);
+}
+
 // ── THE TRADING CALENDAR ──
 // This badge used to know about weekends and nothing else. It had no idea
 // about public holidays or half-days, so on Thanksgiving it would sit there in
@@ -1334,7 +1373,7 @@ var AFTER_HOURS_MINUTES    = 15;           // the Curb session - 15 minutes past
 
 function getMarketState() {
   var parts = {};
-  var pieces = ET_PARTS.formatToParts(new Date());
+  var pieces = ET_PARTS.formatToParts(serverNow());
   for (var i = 0; i < pieces.length; i++) parts[pieces[i].type] = pieces[i].value;
 
   var day = parts.weekday;
@@ -1399,7 +1438,8 @@ function updateMarketStatus() {
 }
 
 function updateClock() {
-  var now = new Date();
+  // The server's time, shown in the visitor's own time zone.
+  var now = serverNow();
   var h  = now.getHours() % 12 || 12;
   var m  = ('0' + now.getMinutes()).slice(-2);
   var s  = ('0' + now.getSeconds()).slice(-2);
@@ -1449,10 +1489,12 @@ function mapBackendContract(r) {
 
 function fetchFromBackend(silent) {
   lastFetchAt = Date.now();
-  // Record which 5-minute mark's data this fetch collects. Any fetch receives
-  // whatever the backend currently holds, which is the most recent mark that
-  // has landed - so the mark containing this moment is the one we now have.
-  lastFetchedMark = Math.floor(lastFetchAt / (REFRESH_INTERVAL_MINUTES * 60000)) * (REFRESH_INTERVAL_MINUTES * 60000);
+  // This used to record "I asked after the 12:00 mark, so I now hold the 12:00
+  // data" at the moment of asking. That assumption was the refresh bug of
+  // 10 December: the page asked before the new data existed, received the
+  // previous update, believed it was current, and did not ask again for five
+  // minutes. Which update the page holds is now read from the data itself,
+  // when it arrives - see heldDataTime below.
   if (!silent) {
     ['gBody','vBody','oBody'].forEach(function(id) {
       document.getElementById(id).innerHTML =
@@ -1476,7 +1518,18 @@ function fetchFromBackend(silent) {
     fetch(tableUrl('g')).then(function(r) { return r.json(); }),
     fetch(tableUrl('v')).then(function(r) { return r.json(); }),
     fetch(tableUrl('o')).then(function(r) { return r.json(); }),
-    fetch(BACKEND_URL + '/api/stats').then(function(r) { return r.json(); }).catch(function() { return null; })
+    // no-store, so the server's time in this reply is always fresh and never a
+    // copy kept by the browser from an earlier visit.
+    (function() {
+      var sentAt = Date.now();
+      return fetch(BACKEND_URL + '/api/stats', { cache: 'no-store' }).then(function(r) {
+        var receivedAt = Date.now();
+        return r.json().then(function(j) {
+          if (j) learnServerClock(j.updated, sentAt, receivedAt);
+          return j;
+        });
+      }).catch(function() { return null; });
+    })()
   ]).then(function(results) {
     var gainers   = (results[0].data || []).map(mapBackendContract);
     var active    = (results[1].data || []).map(mapBackendContract);
@@ -1504,7 +1557,8 @@ function fetchFromBackend(silent) {
     // Use the backend's reported data age. If an older backend is deployed
     // that does not send this field, fall back to the current time so the
     // page still shows something sensible.
-    lastDataTimestamp = results[0].data_updated || new Date().toISOString();
+    lastDataTimestamp = results[0].data_updated || serverNow().toISOString();
+    heldDataTime = Date.parse(lastDataTimestamp) || 0;
 
     // The stats reply also carries today's trading calendar, which the market
     // badge and the polling schedule both read.
@@ -1521,20 +1575,22 @@ function fetchFromBackend(silent) {
 }
 
 // ── REFRESH SCHEDULING ──
-// The backend writes new data at exact 5-minute clock marks (9:30:00, 9:35:00
-// and so on). This page asks for it a few seconds after each mark, so the
-// numbers on screen are always the latest ones written.
+// Since 12 December 2026 the backend collects at :03 and :08 and puts the
+// finished data live at EXACTLY :00 and :05 - 9:35:00, 9:40:00 and so on,
+// with the first update of the day at 9:35 and the last at 4:15pm ET. This
+// page asks a few seconds after each go-live, by the server's clock, so the
+// new data is always there when it asks.
 //
 // Minutes are taken from UTC. Eastern Time is a whole number of hours from
 // UTC, so a 5-minute mark in UTC is the same instant as one in ET - which
 // keeps visitors in every time zone in step with the backend.
 var REFRESH_INTERVAL_MINUTES = 5;
-var POLL_DELAY_SECONDS = 10;   // wait this long after each mark before asking
+var POLL_DELAY_SECONDS = 3;    // ask this long after each go-live, by the server's clock
 var MIN_GAP_MS = 30 * 1000;    // never refresh twice within 30 seconds
 var lastFetchAt = 0;
 
 function msUntilNextPoll() {
-  var now  = new Date();
+  var now  = serverNow();
   var next = new Date(now.getTime());
   next.setUTCSeconds(POLL_DELAY_SECONDS, 0);
   var step = REFRESH_INTERVAL_MINUTES - (next.getUTCMinutes() % REFRESH_INTERVAL_MINUTES);
@@ -1575,7 +1631,7 @@ function closeMinute() {
 function isTradingDayToday() {
   if (MARKET_SCHEDULE) return MARKET_SCHEDULE.trading_day;
   var parts = {};
-  var pieces = ET_PARTS.formatToParts(new Date());
+  var pieces = ET_PARTS.formatToParts(serverNow());
   for (var i = 0; i < pieces.length; i++) parts[pieces[i].type] = pieces[i].value;
   return parts.weekday !== 'Sat' && parts.weekday !== 'Sun';
 }
@@ -1585,8 +1641,12 @@ function pollEndMinute() {
 }
 
 function easternMinutes() {
+  return easternMinutesAt(serverNow());
+}
+
+function easternMinutesAt(when) {
   var parts = {};
-  var pieces = ET_PARTS.formatToParts(new Date());
+  var pieces = ET_PARTS.formatToParts(when);
   for (var i = 0; i < pieces.length; i++) parts[pieces[i].type] = pieces[i].value;
   return parseInt(parts.hour, 10) * 60 + parseInt(parts.minute, 10);
 }
@@ -1612,33 +1672,86 @@ function shouldPoll() {
   return t >= closeMinute() && t <= pollEndMinute();
 }
 
-// Which 5-minute mark's data the page currently holds, as a moment in time.
-// Zero means nothing has been fetched yet.
-var lastFetchedMark = 0;
+// When the data this page holds went live, read from the data itself
+// (data_updated). Zero means nothing has arrived yet.
+var heldDataTime = 0;
 
-// Is there a mark we have not collected yet?
+// The backend's go-live times, in minutes from the day's opening bell. The
+// first update is 5 minutes after the bell (9:35) because collection starts
+// at 9:33; the last is 15 minutes after the closing bell (4:15pm, or 1:15pm
+// on an early-close day).
 //
-// Asking "is there newer data?" instead of "is it exactly time?" is what makes
-// the page self-correcting. However late the check runs, the first one after a
-// mark sees that newer data exists and fetches it. It also declines a pointless
-// request when a check runs a little early, since no mark has landed yet.
-function markPassedSinceLastFetch() {
-  if (!lastFetchedMark) return true;              // nothing fetched yet
+// Deliberately its own number, not AFTER_HOURS_MINUTES: the badge describes
+// the options market and this describes the backend. Both happen to be 15
+// today. They are different things - see the note in shouldPoll().
+var FIRST_GO_LIVE_AFTER_OPEN_MINUTES = 5;
+var LAST_GO_LIVE_AFTER_CLOSE_MINUTES = 15;
+
+// The most recent go-live that should have happened by now, as a moment in
+// time - or zero if none is expected (before 9:35, after 4:15, holidays).
+function latestExpectedGoLive() {
+  if (!isTradingDayToday()) return 0;
   var interval = REFRESH_INTERVAL_MINUTES * 60000;
-  var currentMark = Math.floor(Date.now() / interval) * interval;
-  // Give the backend a moment to finish writing before asking for it.
-  if (Date.now() < currentMark + POLL_DELAY_SECONDS * 1000) return false;
-  return lastFetchedMark < currentMark;           // do we already hold it?
+  var mark = Math.floor(serverNow().getTime() / interval) * interval;
+  var t = easternMinutesAt(new Date(mark));
+  var open = MARKET_SCHEDULE ? MARKET_SCHEDULE.open : 9 * 60 + 30;
+  if (t < open + FIRST_GO_LIVE_AFTER_OPEN_MINUTES) return 0;
+  if (t > closeMinute() + LAST_GO_LIVE_AFTER_CLOSE_MINUTES) return 0;
+  return mark;
+}
+
+// How many times to ask for one update before deciding it was skipped.
+//
+// The backend skips an update when its collection is not finished in time,
+// and the previous data stays up. The page cannot tell "skipped" from "a
+// moment late", so it asks once at go-live plus a few seconds, and once more
+// if that brought older data. The second ask comes about 30 seconds later,
+// because of the long-standing rule that the page never asks twice within 30
+// seconds (MIN_GAP_MS). After that it waits for the next go-live rather than
+// asking over and over.
+var MAX_ASKS_PER_UPDATE = 2;
+var askedForMark = 0;
+var asksForMark  = 0;
+
+// False until the page has made its first load and started its polling
+// schedule (the BACKEND_MODE block below).
+//
+// This matters because the clock is first drawn near the top of the page,
+// BEFORE the polling settings in this section exist, and drawing the clock
+// calls pollIfDue(). Without this guard that first call would work with
+// settings that are not set yet - in testing on 12 December 2026 it crashed
+// the page outright during market hours. It also removes a duplicate request
+// the page used to make on every load during market hours.
+var pollingStarted = false;
+
+// Is there an update we should have and do not? Returns its go-live time,
+// or zero.
+//
+// Asking "is there data we do not hold yet?" instead of "is it exactly time?"
+// is what makes the page self-correcting. However late the check runs - a
+// background tab, a laptop waking from sleep - the first one after a go-live
+// sees what it is missing and asks.
+function newDataDue() {
+  var mark = latestExpectedGoLive();
+  if (!mark) return 0;
+  if (heldDataTime >= mark) return 0;                                   // already have it
+  if (serverNow().getTime() < mark + POLL_DELAY_SECONDS * 1000) return 0; // give it a moment
+  if (askedForMark === mark && asksForMark >= MAX_ASKS_PER_UPDATE) return 0;
+  return mark;
 }
 
 // The single place that decides whether to fetch. Every condition lives here,
 // so the scheduled poll and the per-second check can never disagree.
 function pollIfDue() {
+  if (!pollingStarted) return;
   if (!BACKEND_MODE) return;
   if (document.hidden) return;
   if (!shouldPoll()) return;
-  if (!markPassedSinceLastFetch()) return;
+  var mark = newDataDue();
+  if (!mark) return;
   if (Date.now() - lastFetchAt < MIN_GAP_MS) return;
+  if (askedForMark !== mark) { askedForMark = mark; asksForMark = 0; }
+  asksForMark++;
   fetchFromBackend(true);
 }
 
@@ -1655,6 +1768,7 @@ if (BACKEND_MODE) {
   fetchFromBackend(false);
 
   scheduleNextPoll();
+  pollingStarted = true;
 
   // Returning to the tab refreshes immediately rather than waiting for the
   // next mark - but only while the market is open. Outside market hours the
@@ -1696,18 +1810,19 @@ var chainDataTimestamp     = null;   // when the CHAIN PAGE data was written
 //      updated that day. So once the session ends, the date stays on the badge
 //      until the next morning's first refresh.
 //
-//   2. The stored data is not from today. This covers the few seconds between
-//      the 9:30am opening and the first refresh arriving, when the market
-//      counts as open but the badge is still holding yesterday's close. It also
-//      covers a morning where a refresh fails and the data never updates.
+//   2. The stored data is not from today. This covers the five minutes between
+//      the 9:30am opening and the first update going live at 9:35, when the
+//      market counts as open but the badge is still holding yesterday's close.
+//      It also covers a morning where a refresh fails and the data never
+//      updates.
 //
 // Either condition alone is not enough: the first misses that 9:30am gap, and
 // the second misses 4:20pm on the same day. Both together give:
 //
 //   Tue 11:35am  ->  Last updated: 11:35 AM
 //   Tue 4:20pm   ->  Last updated: Tue, Sep 8, 4:15 PM
-//   Wed 9:29am   ->  Last updated: Tue, Sep 8, 4:15 PM
-//   Wed 9:30am   ->  Last updated: 9:30 AM
+//   Wed 9:34am   ->  Last updated: Tue, Sep 8, 4:15 PM
+//   Wed 9:35am   ->  Last updated: 9:35 AM
 //   Sunday       ->  Last updated: Fri, Sep 11, 4:15 PM
 var WEEKDAY_NAMES = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 var MONTH_NAMES   = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -1729,7 +1844,7 @@ function formatLastUpdated(timestamp) {
   var timeText = h + ':' + m + ' ' + ap;
 
   var marketClosed = getMarketState() !== 'open';
-  var notToday     = !isSameCalendarDay(d, new Date());
+  var notToday     = !isSameCalendarDay(d, serverNow());
 
   if (marketClosed || notToday) {
     var dateText = WEEKDAY_NAMES[d.getDay()] + ', ' + MONTH_NAMES[d.getMonth()] + ' ' + d.getDate();
