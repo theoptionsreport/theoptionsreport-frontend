@@ -2240,6 +2240,17 @@ function openChain() {
   }
 }
 
+// The gainer entry rule, shared by the Best Gain card. THE SAME TWO NUMBERS
+// are used by the Top Gainers table on the server, in db.js
+// (getTopContracts). Change one, change both. (15 December 2026)
+var GAINER_MIN_PRICE  = 0.10;   // dollars
+var GAINER_MIN_VOLUME = 10;     // contracts traded today
+
+function isGainerCandidate(c) {
+  var price = Number(c.l), volume = Number(c.v);
+  return isFinite(price) && price >= GAINER_MIN_PRICE && isFinite(volume) && volume >= GAINER_MIN_VOLUME;
+}
+
 function buildChainPage(ticker, chain, stockPrice) {
   currentStockPrice = stockPrice || null;
   // Paint the CHAIN badge, not the dashboard's. In the legacy non-backend
@@ -2250,9 +2261,15 @@ function buildChainPage(ticker, chain, stockPrice) {
   var calls = chain.filter(function(c) { return c.y === 'call'; });
   var puts  = chain.filter(function(c) { return c.y === 'put'; });
 
-  var bestContract = chain.length ? chain.reduce(function(a,b) { return a.g > b.g ? a : b; }) : null;
+  // Best Gain uses the same entry rule as the Top Gainers table: priced at
+  // least 10 cents, and at least 10 traded today. Until 15 December 2026 it
+  // picked the highest % across the whole chain with no rule at all, so it
+  // could show a contract that never traded. If nothing qualifies, it says so.
+  var gainers = chain.filter(isGainerCandidate);
+  var bestContract = gainers.length ? gainers.reduce(function(a,b) { return a.g > b.g ? a : b; }) : null;
   var bestGain  = bestContract ? bestContract.g : 0;
-  var bestSub   = bestContract ? strike(bestContract.c) + ' ' + bestContract.y.charAt(0).toUpperCase() + bestContract.y.slice(1) + ' - Exp ' + bestContract.e : 'N/A';
+  var bestSub   = bestContract ? strike(bestContract.c) + ' ' + bestContract.y.charAt(0).toUpperCase() + bestContract.y.slice(1) + ' - Exp ' + bestContract.e
+                : chain.length ? 'No contract at 10\u00a2+ with 10+ trades today' : 'N/A';
   // Single contract with the highest open interest, call or put
   var topOI     = chain.length ? chain.reduce(function(a,b) { return a.i > b.i ? a : b; }) : null;
   var topOIVal  = topOI ? topOI.i : 0;
@@ -2268,7 +2285,7 @@ function buildChainPage(ticker, chain, stockPrice) {
 
   // Populate stat cards
   document.getElementById('chainStats').innerHTML =
-      '<div class="chain-stat green"><div class="chain-stat-label">Best Gain</div><div class="chain-stat-value" style="color:' + (bestGain === 0 ? 'var(--text-secondary)' : 'var(--green)') + '">' + (chain.length ? fmtPct(bestGain) : 'N/A') + '</div><div class="chain-stat-sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + bestSub + '</div></div>'
+      '<div class="chain-stat green"><div class="chain-stat-label">Best Gain</div><div class="chain-stat-value" style="color:' + (bestGain === 0 ? 'var(--text-secondary)' : 'var(--green)') + '">' + (bestContract ? fmtPct(bestGain) : 'N/A') + '</div><div class="chain-stat-sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + bestSub + '</div></div>'
     + '<div class="chain-stat purple"><div class="chain-stat-label">Today\'s Total Volume</div><div class="chain-stat-value" style="color:var(--purple)">' + (chain.length ? fmt(totalVol) : 'N/A') + '</div><div class="chain-stat-sub">Across all contracts</div></div>'
     + '<div class="chain-stat blue"><div class="chain-stat-label">Highest Open Interest</div><div class="chain-stat-value" style="color:var(--blue)">' + (chain.length ? fmt(topOIVal) : 'N/A') + '</div><div class="chain-stat-sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + topOISub + '</div></div>'
     + '<div class="chain-stat orange"><div class="chain-stat-label col-with-tip">Put-Call Ratio <span class="tip-icon" onclick="toggleTip(this)">?</span><span class="tip-popup" style="left:0;right:auto;">The Put-Call Ratio is the total put volume divided by the total call volume. It\'s a widely used gauge of overall market sentiment.</span></div><div class="chain-stat-value" style="color:var(--orange)">' + ratio + '</div><div class="chain-stat-sub">' + sentiment + '</div></div>';
