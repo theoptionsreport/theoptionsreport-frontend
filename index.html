@@ -4,28 +4,28 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>The Options Report</title>
-<meta name="description" content="Discover which options contracts are leading the market in gains, volume, and open interest. Free to use and updated every five minutes throughout the trading day.">
+<meta name="description" content="Discover which options contracts are leading the market in gains, volume, and open interest. Free to use and updated every ten minutes throughout the trading day.">
 <meta name="keywords" content="options trading, top gainers, options chain, call options, put options, options volume, open interest, options data">
 <meta name="author" content="The Options Report">
 
 <!-- Open Graph / Facebook / iMessage -->
 <meta property="og:type" content="website">
 <meta property="og:title" content="The Options Report">
-<meta property="og:description" content="Discover which options contracts are leading the market in gains, volume, and open interest. Free to use and updated every five minutes throughout the trading day.">
+<meta property="og:description" content="Discover which options contracts are leading the market in gains, volume, and open interest. Free to use and updated every ten minutes throughout the trading day.">
 <meta property="og:site_name" content="The Options Report">
 <meta property="og:url" content="https://theoptionsreport.io/">
 <meta property="og:image" content="https://theoptionsreport.io/social-preview.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="The Options Report - the day's top options activity, updated every five minutes throughout the trading day.">
+<meta property="og:image:alt" content="The Options Report - the day's top options activity, updated every ten minutes throughout the trading day.">
 
 <!-- Twitter / X -->
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@theoptionsrep">
 <meta name="twitter:title" content="The Options Report">
-<meta name="twitter:description" content="Discover which options contracts are leading the market in gains, volume, and open interest. Free to use and updated every five minutes throughout the trading day.">
+<meta name="twitter:description" content="Discover which options contracts are leading the market in gains, volume, and open interest. Free to use and updated every ten minutes throughout the trading day.">
 <meta name="twitter:image" content="https://theoptionsreport.io/social-preview.png">
-<meta name="twitter:image:alt" content="The Options Report - the day's top options activity, updated every five minutes throughout the trading day.">
+<meta name="twitter:image:alt" content="The Options Report - the day's top options activity, updated every ten minutes throughout the trading day.">
 
 <!-- Icons. The .ico is listed first because some older browsers take the first
      one they understand. Sizes are given so browsers pick the right file rather
@@ -685,7 +685,7 @@ body.dark .stock-badge{background:#9333ea;color:#ffffff;}
       <p>The Options Report started as a solo project. As an options trader, I kept noticing that other platforms would present inaccurate, illiquid contracts as the day's top gainers — giving a misleading picture of what was actually happening in the market. I decided to take matters into my own hands, and started by posting the day's top gaining contracts on X. That account grew into the website you're looking at today: a simple, accurate, and easy-to-use platform for options traders.</p>
 
       <h2 class="about-heading">The Data</h2>
-      <p>This website is completely free to use. Options data is sourced from a professional third-party market data provider and refreshes every five minutes throughout the trading day, so you're always seeing a current picture of market activity.</p>
+      <p>This website is completely free to use. Options data is sourced from a professional third-party market data provider and refreshes every ten minutes throughout the trading day, so you're always seeing a current picture of market activity.</p>
 
       <h2 class="about-heading">Get In Touch</h2>
       <p>Have feedback, questions, or ideas? I'd love to hear from you.</p>
@@ -863,7 +863,7 @@ body.dark .stock-badge{background:#9333ea;color:#ffffff;}
             <span class="faq-arrow">&#9660;</span>
           </div>
           <div class="faq-a">
-            <p>Options data on The Options Report updates every five minutes throughout the trading day, giving users a current picture of market activity.</p>
+            <p>Options data on The Options Report updates every ten minutes throughout the trading day, giving users a current picture of market activity.</p>
           </div>
         </div>
 
@@ -1461,7 +1461,7 @@ function updateClock() {
   // background tabs, stop them entirely on a sleeping laptop, and a window
   // sitting behind another application still counts as "visible" - so a
   // scheduled poll can arrive late or be skipped, and nothing would notice
-  // until five minutes later.
+  // until the next update, ten minutes later.
   //
   // This costs nothing: the clock already ticks every second and already calls
   // getMarketState(). pollIfDue() makes no request unless a mark has genuinely
@@ -1585,16 +1585,21 @@ function fetchFromBackend(silent) {
 }
 
 // ── REFRESH SCHEDULING ──
-// Since 12 December 2026 the backend collects at :03 and :08 and puts the
-// finished data live at EXACTLY :00 and :05 - 9:35:00, 9:40:00 and so on,
-// with the first update of the day at 9:35 and the last at 4:15pm ET. This
-// page asks a few seconds after each go-live, by the server's clock, so the
-// new data is always there when it asks.
+// Since 17 December 2026 (the full market) the backend collects at :00, :10,
+// :20 ... and puts the finished data live at EXACTLY :05, :15, :25, :35, :45
+// and :55 - 9:35:00, 9:45:00 and so on, with the first update of the day at
+// 9:35 and the last at 4:15pm ET. (Before that: every 5 minutes, at :00 and
+// :05.) This page asks a few seconds after each go-live, by the server's
+// clock, so the new data is always there when it asks.
+//
+// THESE TWO NUMBERS MUST MATCH server.js (REFRESH_INTERVAL_MINUTES and
+// GO_LIVE_OFFSET_MINUTES there). Change one, change both.
 //
 // Minutes are taken from UTC. Eastern Time is a whole number of hours from
-// UTC, so a 5-minute mark in UTC is the same instant as one in ET - which
-// keeps visitors in every time zone in step with the backend.
-var REFRESH_INTERVAL_MINUTES = 5;
+// UTC, so a :05 mark in UTC is the same instant as one in ET - which keeps
+// visitors in every time zone in step with the backend.
+var REFRESH_INTERVAL_MINUTES = 10;
+var GO_LIVE_OFFSET_MINUTES = 5;
 var POLL_DELAY_SECONDS = 3;    // ask this long after each go-live, by the server's clock
 var MIN_GAP_MS = 30 * 1000;    // never refresh twice within 30 seconds
 var lastFetchAt = 0;
@@ -1603,8 +1608,9 @@ function msUntilNextPoll() {
   var now  = serverNow();
   var next = new Date(now.getTime());
   next.setUTCSeconds(POLL_DELAY_SECONDS, 0);
-  var step = REFRESH_INTERVAL_MINUTES - (next.getUTCMinutes() % REFRESH_INTERVAL_MINUTES);
-  next.setUTCMinutes(next.getUTCMinutes() + step);
+  var m = next.getUTCMinutes();
+  var pastMark = (((m - GO_LIVE_OFFSET_MINUTES) % REFRESH_INTERVAL_MINUTES) + REFRESH_INTERVAL_MINUTES) % REFRESH_INTERVAL_MINUTES;
+  next.setUTCMinutes(m + (REFRESH_INTERVAL_MINUTES - pastMark));
   var wait = next.getTime() - now.getTime();
   // If we are inside the window just after a mark, catch this one instead
   // of waiting a full cycle.
@@ -1615,10 +1621,10 @@ function msUntilNextPoll() {
 
 // Should this page still be asking the backend for data?
 //
-// The backend writes at 5-minute marks from 9:30am to 4:15pm ET. Trading stops
-// at 4:00pm - which is when the market badge flips to After Hours - but four
-// more writes still land at 4:00, 4:05, 4:10 and 4:15, capturing trades that
-// are reported after the bell.
+// The backend writes every 10 minutes from 9:35am to 4:15pm ET. Trading stops
+// at 4:00pm - which is when the market badge flips to After Hours - but one
+// more write still lands at 4:15, capturing trades that are reported after
+// the bell.
 //
 // Polling used to stop the moment the badge stopped saying "open", which meant
 // those last four writes were never collected. A tab left open across 4:00pm
@@ -1688,7 +1694,7 @@ var heldDataTime = 0;
 
 // The backend's go-live times, in minutes from the day's opening bell. The
 // first update is 5 minutes after the bell (9:35) because collection starts
-// at 9:33; the last is 15 minutes after the closing bell (4:15pm, or 1:15pm
+// at 9:30; the last is 15 minutes after the closing bell (4:15pm, or 1:15pm
 // on an early-close day).
 //
 // Deliberately its own number, not AFTER_HOURS_MINUTES: the badge describes
@@ -1702,7 +1708,8 @@ var LAST_GO_LIVE_AFTER_CLOSE_MINUTES = 15;
 function latestExpectedGoLive() {
   if (!isTradingDayToday()) return 0;
   var interval = REFRESH_INTERVAL_MINUTES * 60000;
-  var mark = Math.floor(serverNow().getTime() / interval) * interval;
+  var offset = GO_LIVE_OFFSET_MINUTES * 60000;
+  var mark = Math.floor((serverNow().getTime() - offset) / interval) * interval + offset;
   var t = easternMinutesAt(new Date(mark));
   var open = MARKET_SCHEDULE ? MARKET_SCHEDULE.open : 9 * 60 + 30;
   if (t < open + FIRST_GO_LIVE_AFTER_OPEN_MINUTES) return 0;
@@ -1798,7 +1805,7 @@ if (BACKEND_MODE) {
 // The dashboard and the options chain pages hold their data at DIFFERENT
 // moments, so they each need their own timestamp.
 //
-// The dashboard refreshes on 5-minute marks. A chain page loads once when you
+// The dashboard refreshes every 10 minutes. A chain page loads once when you
 // open it and then holds - it has no timer. So while you sit on a chain page,
 // the dashboard may quietly refresh in the background. If both badges shared
 // one timestamp, the chain badge would climb 11:25, 11:30, 11:35 over data
