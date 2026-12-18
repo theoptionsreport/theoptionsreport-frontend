@@ -1634,7 +1634,16 @@ function msUntilNextPoll() {
 // That 4:20 is now measured from the day's actual closing bell rather than
 // assumed, so on an early-close day polling stops at 1:20pm instead of running
 // on for three more hours against data that stopped changing at 1:00.
+//
+// Since 18 December 2026 the backend also makes TWO EVENING UPDATES, 35 and
+// 120 minutes after the closing bell: 4:35pm and 6:00pm (1:35pm and 3:00pm on
+// an early-close day). So polling now continues to 5 minutes past the last
+// of them, 6:05pm. Between updates it asks nothing - pollIfDue() only asks
+// when an update the page does not hold has gone live.
+//
+// EVENING_GO_LIVES_AFTER_CLOSE MUST MATCH server.js. Change one, change both.
 var POLL_TAIL_MINUTES = 20;   // keep polling this long past the closing bell
+var EVENING_GO_LIVES_AFTER_CLOSE = [35, 120];
 
 // The day's closing bell, in minutes past midnight ET - from the backend's
 // calendar once it has arrived, 4:00pm until then.
@@ -1653,7 +1662,8 @@ function isTradingDayToday() {
 }
 
 function pollEndMinute() {
-  return closeMinute() + POLL_TAIL_MINUTES;
+  var lastEvening = Math.max.apply(null, EVENING_GO_LIVES_AFTER_CLOSE);
+  return closeMinute() + Math.max(POLL_TAIL_MINUTES, lastEvening + 5);
 }
 
 function easternMinutes() {
@@ -1681,8 +1691,9 @@ function shouldPoll() {
   // close would show 4:10 data all evening.
   //
   // So the tail is measured from the closing bell instead, which is what it
-  // was always really about. The cutoff is unchanged: the bell plus
-  // POLL_TAIL_MINUTES, 4:20pm on an ordinary day and 1:20pm on a half-day.
+  // was always really about. The cutoff is pollEndMinute(): since the evening
+  // updates (18 December 2026), 6:05pm on an ordinary day and 3:05pm on a
+  // half-day - 5 minutes past the last evening update.
   if (!isTradingDayToday()) return false;
   var t = easternMinutes();
   return t >= closeMinute() && t <= pollEndMinute();
@@ -1704,17 +1715,31 @@ var FIRST_GO_LIVE_AFTER_OPEN_MINUTES = 5;
 var LAST_GO_LIVE_AFTER_CLOSE_MINUTES = 15;
 
 // The most recent go-live that should have happened by now, as a moment in
-// time - or zero if none is expected (before 9:35, after 4:15, holidays).
+// time - or zero if none is expected (before 9:35, holidays). After 4:15 it
+// is the latest evening update that has gone live (4:35 or 6:00), if any.
 function latestExpectedGoLive() {
   if (!isTradingDayToday()) return 0;
+  var now = serverNow().getTime();
   var interval = REFRESH_INTERVAL_MINUTES * 60000;
   var offset = GO_LIVE_OFFSET_MINUTES * 60000;
-  var mark = Math.floor((serverNow().getTime() - offset) / interval) * interval + offset;
+  var mark = Math.floor((now - offset) / interval) * interval + offset;
   var t = easternMinutesAt(new Date(mark));
   var open = MARKET_SCHEDULE ? MARKET_SCHEDULE.open : 9 * 60 + 30;
   if (t < open + FIRST_GO_LIVE_AFTER_OPEN_MINUTES) return 0;
-  if (t > closeMinute() + LAST_GO_LIVE_AFTER_CLOSE_MINUTES) return 0;
-  return mark;
+  var regular = (t > closeMinute() + LAST_GO_LIVE_AFTER_CLOSE_MINUTES) ? 0 : mark;
+
+  // The evening updates: the latest one at or before now, today.
+  var nowMinute = easternMinutesAt(new Date(now));
+  var minuteStart = Math.floor(now / 60000) * 60000;
+  var evening = 0;
+  for (var i = 0; i < EVENING_GO_LIVES_AFTER_CLOSE.length; i++) {
+    var goLiveMinute = closeMinute() + EVENING_GO_LIVES_AFTER_CLOSE[i];
+    if (nowMinute >= goLiveMinute) {
+      var when = minuteStart - (nowMinute - goLiveMinute) * 60000;
+      if (when > evening) evening = when;
+    }
+  }
+  return Math.max(regular, evening);
 }
 
 // How many times to ask for one update before deciding it was skipped.
@@ -1789,10 +1814,13 @@ if (BACKEND_MODE) {
 
   // Returning to the tab refreshes immediately rather than waiting for the
   // next mark - but only while the market is open. Outside market hours the
-  // data cannot have changed, so a refetch would be a wasted request.
+  // data cannot have changed, so a refetch would be a wasted request. After
+  // the close (since the evening updates, 18 December 2026) it refetches only
+  // if an update went live while the tab was hidden.
   document.addEventListener('visibilitychange', function() {
     if (document.hidden) return;
     if (!shouldPoll()) return;
+    if (getMarketState() !== 'open' && !newDataDue()) return;
     if (Date.now() - lastFetchAt < MIN_GAP_MS) return;
     fetchFromBackend(true);
   });
