@@ -624,6 +624,43 @@ body.dark .stock-badge{background:#9333ea;color:#ffffff;}
     </div>
   </div>
 
+  <!-- TABLE 4 - Unusual Options Activity (added 21 December 2026) -->
+  <div class="table-section" id="section-u">
+    <div class="table-filters">
+      <div class="filter-pair"><span class="filter-label">Filter</span><div class="filter-divider"></div>
+      <div class="filter-group" id="u1">
+        <button class="filter-btn active" onclick="setF('u1','uType','all',this);render('u')">All</button>
+        <button class="filter-btn" onclick="setF('u1','uType','call',this);render('u')">Calls</button>
+        <button class="filter-btn" onclick="setF('u1','uType','put',this);render('u')">Puts</button>
+      </div></div>
+      <div class="filter-divider"></div>
+      <div class="filter-group" id="u2">
+        <button class="filter-btn active" onclick="setF('u2','uAsset','all',this);render('u')">All</button>
+        <button class="filter-btn" onclick="setF('u2','uAsset','stocks',this);render('u')">Stocks</button>
+        <button class="filter-btn" onclick="setF('u2','uAsset','etfs',this);render('u')">ETFs</button>
+      </div>
+      <div class="filter-divider"></div>
+      <div class="filter-pair"><span class="filter-label">Show</span>
+      <div class="filter-group" id="u3">
+        <button class="filter-btn active" onclick="setLim('u3','uLim',10,this);render('u')">Top 10</button>
+        <button class="filter-btn" onclick="setLim('u3','uLim',25,this);render('u')">Top 25</button>
+        <button class="filter-btn" onclick="setLim('u3','uLim',50,this);render('u')">Top 50</button>
+        <button class="filter-btn" onclick="setLim('u3','uLim',100,this);render('u')">Top 100</button>
+        <button class="filter-btn" onclick="setLim('u3','uLim',250,this);render('u')">All</button>
+      </div></div>
+      <div class="ml-auto ac-wrap"><input class="filter-search" id="uSearch" placeholder="Search ticker..." oninput="render('u')" autocomplete="off"><div class="ac-dropdown" id="uSearch_ac"></div></div>
+    </div>
+    <div class="table-card">
+      <div class="table-card-header">
+        <div class="table-card-title"><div class="icon purple-bg">&#9889;</div> Unusual Options Activity <span class="col-with-tip" style="display:inline-flex;"><span class="tip-icon" onclick="event.stopPropagation();toggleTip(this)">?</span><span class="tip-popup" style="left:0;right:auto;top:calc(100% + 6px);bottom:auto;width:280px;">Contracts are ranked by Volume &divide; Open Interest: how many contracts traded today compared with how many were open at yesterday's close. A ratio of 1.0 or more means more contracts traded today than existed yesterday, which can signal new positions being opened. Contracts with Open Interest under 10 are not shown.</span></span></div>
+      </div>
+      <table><thead><tr>
+        <th class="c">#</th><th class="c">Ticker</th><th class="c">Contract</th><th class="r">Strike</th><th class="c">Type</th>
+        <th class="r">Vol / OI</th><th class="r">Volume</th><th class="r">Open Interest</th><th class="c">Expiry</th>
+      </tr></thead><tbody id="uBody"></tbody></table>
+    </div>
+  </div>
+
   </div><!-- end dashContent -->
 
   <!-- CHAIN PAGE (hidden by default) -->
@@ -1059,6 +1096,15 @@ var DATA = [
 var byGain = DATA.slice().sort(function(a,b){return b.g - a.g;});
 var byVol  = DATA.slice().sort(function(a,b){return b.v - a.v;});
 var byOI   = DATA.slice().sort(function(a,b){return b.i - a.i;});
+// Unusual Options Activity (21 Dec 2026): the same rules as the backend's
+// getUnusualActivity() - Open Interest 10+, Volume / Open Interest 1.0+,
+// highest ratio first, then higher volume, then contract code.
+function unusualList(src) {
+  return src.filter(function(r) { return r.i >= 10 && r.v >= r.i; }).sort(function(a, b) {
+    return (b.v / b.i - a.v / a.i) || (b.v - a.v) || (a.c < b.c ? -1 : a.c > b.c ? 1 : 0);
+  });
+}
+var byUnusual = unusualList(DATA);
 
 // ── LIVE DATA CONFIG ──
 var BACKEND_URL = 'https://theoptionsreport-backend.onrender.com';
@@ -1068,7 +1114,7 @@ var BACKEND_MODE = true;  // set to true to fetch from our backend; false uses o
 
 
 
-var ST = {gType:'all',gAsset:'all',gLim:10, vType:'all',vAsset:'all',vLim:10, oType:'all',oAsset:'all',oLim:10};
+var ST = {gType:'all',gAsset:'all',gLim:10, vType:'all',vAsset:'all',vLim:10, oType:'all',oAsset:'all',oLim:10, uType:'all',uAsset:'all',uLim:10};
 
 function fmt(n) {
   return n.toLocaleString();
@@ -1170,6 +1216,26 @@ function emptyRow() {
   return '<tr><td colspan="11" style="text-align:center;padding:28px;color:#9ca3af;font-size:13px">No contracts match your filters</td></tr>';
 }
 
+// Unusual Options Activity rows: 9 columns, no price. The ratio is a plain
+// number with two decimals, in the same green as % gain (Anthony, 21 Dec 2026).
+function fmtRatio(x) { return x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function rowHTMLUnusual(r, rank) {
+  return '<tr onclick="searchAndOpen(\'' + r.t + '\')" style="cursor:pointer;">'
+    + '<td class="c rank">' + rank + '</td>'
+    + '<td class="c"><div class="tcell"><span class="tbadge">' + r.t + '</span></div></td>'
+    + '<td class="c"><span class="ccode">' + ccode(r.c) + '</span></td>'
+    + '<td class="r"><span style="font-family:\'DM Sans\',sans-serif;font-size:13px;font-weight:600;">' + strike(r.c) + '</span></td>'
+    + '<td class="c"><span class="cbadge ' + r.y + '">' + r.y + '</span></td>'
+    + '<td class="r"><span style="font-weight:700;font-size:13px;color:var(--green);">' + (r.i > 0 ? fmtRatio(r.v / r.i) : '--') + '</span></td>'
+    + '<td class="r">' + fmt(r.v) + '</td>'
+    + '<td class="r oi">' + fmt(r.i) + '</td>'
+    + '<td class="c">' + expLabel(r.e) + '</td>'
+    + '</tr>';
+}
+function emptyRowUnusual() {
+  return '<tr><td colspan="9" style="text-align:center;padding:28px;color:#9ca3af;font-size:13px">No contracts match your filters</td></tr>';
+}
+
 // paint() draws the tables from whatever rows are already in hand.
 // It does not talk to the backend.
 function paint(which) {
@@ -1189,6 +1255,11 @@ function paint(which) {
     rows = data.length ? data.map(function(r, i){return rowHTMLChange(r, i+1);}).join('') : emptyRow();
     document.getElementById('oBody').innerHTML = rows;
   }
+  if (which === 'u' || which === 'all') {
+    data = filterData(byUnusual, 'uType', 'uAsset', 'uSearch', 'uLim');
+    rows = data.length ? data.map(function(r, i){return rowHTMLUnusual(r, i+1);}).join('') : emptyRowUnusual();
+    document.getElementById('uBody').innerHTML = rows;
+  }
 }
 
 // ── SERVER-SIDE FILTERING ──
@@ -1198,10 +1269,10 @@ function paint(which) {
 //
 // The Show buttons (Top 10/25/50/100/All) are NOT part of that question - the
 // backend always sends 250, so switching between them is instant and local.
-var TABLE_ENDPOINT = { g: '/api/top-gainers', v: '/api/most-active', o: '/api/highest-oi' };
+var TABLE_ENDPOINT = { g: '/api/top-gainers', v: '/api/most-active', o: '/api/highest-oi', u: '/api/unusual-activity' };
 var SEARCH_DEBOUNCE_MS = 300;
-var lastQuery   = { g: null, v: null, o: null };
-var searchTimer = { g: null, v: null, o: null };
+var lastQuery   = { g: null, v: null, o: null, u: null };
+var searchTimer = { g: null, v: null, o: null, u: null };
 
 function searchBoxValue(which) {
   var el = document.getElementById(which + 'Search');
@@ -1232,6 +1303,7 @@ function fetchTable(which, signature) {
       if (which === 'g') byGain = mapped;
       if (which === 'v') byVol  = mapped;
       if (which === 'o') byOI   = mapped;
+      if (which === 'u') byUnusual = mapped;
       lastQuery[which] = signature;
       if (json.data_updated) { lastDataTimestamp = json.data_updated; updateLastUpdated(); }
       paint(which);
@@ -1244,7 +1316,7 @@ function fetchTable(which, signature) {
 // render() is what every filter button and search box calls.
 // It decides whether the backend needs asking, then draws.
 function render(which) {
-  if (which === 'all') { render('g'); render('v'); render('o'); return; }
+  if (which === 'all') { render('g'); render('v'); render('o'); render('u'); return; }
   if (!BACKEND_MODE) { paint(which); return; }
 
   var signature = filterSignature(which);
@@ -1510,6 +1582,8 @@ function fetchFromBackend(silent) {
       document.getElementById(id).innerHTML =
         '<tr><td colspan="11" style="text-align:center;padding:40px;color:#9ca3af;font-size:13px">Loading data...</td></tr>';
     });
+    document.getElementById('uBody').innerHTML =
+      '<tr><td colspan="9" style="text-align:center;padding:40px;color:#9ca3af;font-size:13px">Loading data...</td></tr>';
   }
 
   // Each table asks with whatever filters it currently has, so a scheduled
@@ -1573,7 +1647,7 @@ function fetchFromBackend(silent) {
     // The stats reply also carries today's trading calendar, which the market
     // badge and the polling schedule both read.
     applyMarketSchedule(results[3]);
-    paint('all');
+    paint('g'); paint('v'); paint('o');
     updateLastUpdated();
   }).catch(function(err) {
     console.error('Backend fetch failed:', err);
@@ -1582,6 +1656,27 @@ function fetchFromBackend(silent) {
         '<tr><td colspan="11" style="text-align:center;padding:40px;color:#dc2626;font-size:13px">Failed to load data. Please refresh.</td></tr>';
     });
   });
+
+  // The Unusual Options Activity table is asked for on its own, NOT inside the
+  // Promise.all above (21 December 2026). Its question reads the whole table
+  // and takes about a second, and it is new: if it is slow or fails, the
+  // other three tables must load exactly as before. Only this table waits for
+  // it, and only this table can show an error.
+  var unusualSignature = filterSignature('u');
+  fetch(tableUrl('u'))
+    .then(function(r) { return r.json(); })
+    .then(function(json) {
+      if (filterSignature('u') !== unusualSignature) return;   // filters changed meanwhile
+      if (json && json.error) throw new Error(json.error);
+      byUnusual = ((json && json.data) || []).map(mapBackendContract);
+      lastQuery.u = unusualSignature;
+      paint('u');
+    })
+    .catch(function(err) {
+      console.error('Unusual activity fetch failed:', err);
+      document.getElementById('uBody').innerHTML =
+        '<tr><td colspan="9" style="text-align:center;padding:40px;color:#dc2626;font-size:13px">Failed to load data. Please refresh.</td></tr>';
+    });
 }
 
 // ── REFRESH SCHEDULING ──
@@ -2448,11 +2543,12 @@ setupAutocomplete('globalSearch', 'globalSearch_ac', openChain);
 setupAutocomplete('gSearch', 'gSearch_ac', function() { render('g'); });
 setupAutocomplete('vSearch', 'vSearch_ac', function() { render('v'); });
 setupAutocomplete('oSearch', 'oSearch_ac', function() { render('o'); });
+setupAutocomplete('uSearch', 'uSearch_ac', function() { render('u'); });
 
 // Table search boxes: center the ticker once there's content, but keep the
 // caret-before-the-placeholder look while empty. A MutationObserver also catches
 // programmatic value changes (e.g. clearing on reset).
-['gSearch', 'vSearch', 'oSearch', 'globalSearch'].forEach(function(id) {
+['gSearch', 'vSearch', 'oSearch', 'uSearch', 'globalSearch'].forEach(function(id) {
   var el = document.getElementById(id);
   if (!el) return;
   function sync() {
