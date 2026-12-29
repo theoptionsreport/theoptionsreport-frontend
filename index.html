@@ -538,11 +538,11 @@ body.dark .stock-badge{background:#9333ea;color:#ffffff;}
     </div>
     <div class="table-card">
       <div class="table-card-header">
-        <div class="table-card-title"><div class="icon green-bg">&#128200;</div> Top Gainers <span class="col-with-tip" style="display:inline-flex;"><span class="tip-icon" onclick="event.stopPropagation();toggleTip(this)">?</span><span class="tip-popup" style="left:0;right:auto;top:calc(100% + 6px);bottom:auto;width:280px;">To keep this list accurate, we only show contracts with a Price greater than $0 and either Volume of at least 10 or Open Interest of at least 10. This filters out illiquid contracts that can show misleading percentage gains.</span></span></div>
+        <div class="table-card-title"><div class="icon green-bg">&#128200;</div> Top Gainers <span class="col-with-tip" style="display:inline-flex;"><span class="tip-icon" onclick="event.stopPropagation();toggleTip(this)">?</span><span class="tip-popup" style="left:0;right:auto;top:calc(100% + 6px);bottom:auto;width:280px;">To keep this list accurate, we only show contracts with a Price of at least $0.10 and a Volume of at least 10. This filters out illiquid contracts that can show misleading percentage gains.</span></span></div>
       </div>
       <table><thead><tr>
         <th class="c">#</th><th class="c">Ticker</th><th class="c">Contract</th><th class="r">Strike</th><th class="c">Type</th>
-        <th class="r">% Gain</th><th class="r">Open</th><th class="r"><span class="tip-spacer" style="display:inline-block;width:14px;"></span> Price <span class="col-with-tip" style="display:inline-flex;"><span class="tip-icon" onclick="event.stopPropagation();toggleTip(this)">?</span><span class="tip-popup" style="text-transform:none;letter-spacing:normal;top:calc(100% + 6px);bottom:auto;">The price shown is the Fair Market Value (FMV) — a real-time estimate of what a contract is currently worth, rather than a last-traded price. See the Glossary for more.</span></span></th>
+        <th class="r">% Gain</th><th class="r">Open</th><th class="r"><span class="tip-spacer" style="display:inline-block;width:14px;"></span> Price <span class="col-with-tip" style="display:inline-flex;"><span class="tip-icon" onclick="event.stopPropagation();toggleTip(this)">?</span><span class="tip-popup" style="text-transform:none;letter-spacing:normal;top:calc(100% + 6px);bottom:auto;">The price shown is the Fair Market Value (FMV) — a real-time estimate of what a contract is currently worth, rather than a last-traded price.</span></span></th>
         <th class="r">Volume</th><th class="r">Open Interest</th><th class="c">Expiry</th>
       </tr></thead><tbody id="gBody"></tbody></table>
     </div>
@@ -580,7 +580,7 @@ body.dark .stock-badge{background:#9333ea;color:#ffffff;}
       </div>
       <table><thead><tr>
         <th class="c">#</th><th class="c">Ticker</th><th class="c">Contract</th><th class="r">Strike</th><th class="c">Type</th>
-        <th class="r">% Change</th><th class="r">Open</th><th class="r"><span class="tip-spacer" style="display:inline-block;width:14px;"></span> Price <span class="col-with-tip" style="display:inline-flex;"><span class="tip-icon" onclick="event.stopPropagation();toggleTip(this)">?</span><span class="tip-popup" style="text-transform:none;letter-spacing:normal;top:calc(100% + 6px);bottom:auto;">The price shown is the Fair Market Value (FMV) — a real-time estimate of what a contract is currently worth, rather than a last-traded price. See the Glossary for more.</span></span></th>
+        <th class="r">% Change</th><th class="r">Open</th><th class="r"><span class="tip-spacer" style="display:inline-block;width:14px;"></span> Price <span class="col-with-tip" style="display:inline-flex;"><span class="tip-icon" onclick="event.stopPropagation();toggleTip(this)">?</span><span class="tip-popup" style="text-transform:none;letter-spacing:normal;top:calc(100% + 6px);bottom:auto;">The price shown is the Fair Market Value (FMV) — a real-time estimate of what a contract is currently worth, rather than a last-traded price.</span></span></th>
         <th class="r">Volume</th><th class="r">Open Interest</th><th class="c">Expiry</th>
       </tr></thead><tbody id="vBody"></tbody></table>
     </div>
@@ -618,7 +618,7 @@ body.dark .stock-badge{background:#9333ea;color:#ffffff;}
       </div>
       <table><thead><tr>
         <th class="c">#</th><th class="c">Ticker</th><th class="c">Contract</th><th class="r">Strike</th><th class="c">Type</th>
-        <th class="r">% Change</th><th class="r">Open</th><th class="r"><span class="tip-spacer" style="display:inline-block;width:14px;"></span> Price <span class="col-with-tip" style="display:inline-flex;"><span class="tip-icon" onclick="event.stopPropagation();toggleTip(this)">?</span><span class="tip-popup" style="text-transform:none;letter-spacing:normal;top:calc(100% + 6px);bottom:auto;">The price shown is the Fair Market Value (FMV) — a real-time estimate of what a contract is currently worth, rather than a last-traded price. See the Glossary for more.</span></span></th>
+        <th class="r">% Change</th><th class="r">Open</th><th class="r"><span class="tip-spacer" style="display:inline-block;width:14px;"></span> Price <span class="col-with-tip" style="display:inline-flex;"><span class="tip-icon" onclick="event.stopPropagation();toggleTip(this)">?</span><span class="tip-popup" style="text-transform:none;letter-spacing:normal;top:calc(100% + 6px);bottom:auto;">The price shown is the Fair Market Value (FMV) — a real-time estimate of what a contract is currently worth, rather than a last-traded price.</span></span></th>
         <th class="r">Volume</th><th class="r">Open Interest</th><th class="c">Expiry</th>
       </tr></thead><tbody id="oBody"></tbody></table>
     </div>
@@ -2078,7 +2078,7 @@ function renderChainTable() {
       + '<div class="expiry-body' + (isOpen ? ' open' : '') + '" id="' + groupId + '">'
       +   '<table><thead><tr>'
       +     '<th class="c">Contract</th><th class="r">Strike</th><th class="c">Type</th><th class="r">% Change</th>'
-      +     '<th class="r">Open</th><th class="r"><span class="tip-spacer" style="display:inline-block;width:14px;"></span> Price <span class="col-with-tip" style="display:inline-flex;"><span class="tip-icon" onclick="event.stopPropagation();toggleTip(this)">?</span><span class="tip-popup" style="text-transform:none;letter-spacing:normal;">The price shown is the Fair Market Value (FMV) — a real-time estimate of what a contract is currently worth, rather than a last-traded price. See the Glossary for more.</span></span></th>'
+      +     '<th class="r">Open</th><th class="r"><span class="tip-spacer" style="display:inline-block;width:14px;"></span> Price <span class="col-with-tip" style="display:inline-flex;"><span class="tip-icon" onclick="event.stopPropagation();toggleTip(this)">?</span><span class="tip-popup" style="text-transform:none;letter-spacing:normal;">The price shown is the Fair Market Value (FMV) — a real-time estimate of what a contract is currently worth, rather than a last-traded price.</span></span></th>'
       +     '<th class="r">Volume</th><th class="r">Open Interest</th>'
       +     '<th class="r"><span class="col-with-tip"><span class="tip-spacer" style="display:inline-block;width:14px;"></span>Delta<span class="tip-icon" onclick="event.stopPropagation();toggleTip(this)">?</span><span class="tip-popup">Delta measures how much the option price is expected to move for every $1 change in the underlying stock. A Delta of 0.50 means the option gains $0.50 if the stock rises $1.</span></span></th>'
       +     '<th class="r"><span class="col-with-tip"><span class="tip-spacer" style="display:inline-block;width:14px;"></span>Theta<span class="tip-icon" onclick="event.stopPropagation();toggleTip(this)">?</span><span class="tip-popup">Theta measures how much value the option loses each day due to time decay. A Theta of -0.10 means the option loses $0.10 in value every day, all else being equal.</span></span></th>'
